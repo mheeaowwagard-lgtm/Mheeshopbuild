@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bear Store Professional Max 🐻💎</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #2d3436; --accent: #0984e3; --sale: #d63031; --flash-bg: #fdcb6e;
+            --bg: #f0f2f5; --glass: rgba(255, 255, 255, 0.75); --glass-border: rgba(255, 255, 255, 0.3);
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; padding: 20px 20px 100px 20px; color: #2d3436; transition: 0.3s; }
+        .storage-warning { background: #ffeaa7; color: #d35400; padding: 12px; text-align: center; font-size: 0.85em; font-weight: bold; border-radius: 12px; margin-bottom: 20px; border: 1px solid #fab1a0; }
+        
+        .container { max-width: 1600px; margin: 0 auto; display: flex; gap: 30px; align-items: flex-start; }
+
+        /* Sidebar & Admin Controls */
+        .sidebar { 
+            flex: 1; background: var(--glass); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            padding: 25px; border-radius: 20px; border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1); position: sticky; top: 20px;
+            transition: 0.4s;
+        }
+        /* Zen Mode Class */
+        body.zen-mode .sidebar, body.zen-mode .storage-warning, body.zen-mode .card-actions, body.zen-mode .filter-bar { 
+            display: none !important; 
+        }
+        body.zen-mode .content { flex: 1; }
+
+        #edit-tag { font-size: 0.5em; background: #ffeaa7; padding: 4px 8px; border-radius: 5px; display: none; }
+        .field { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 4px; font-weight: bold; font-size: 0.85em; }
+        input, textarea, select { width: 100%; padding: 10px; border: 1px solid rgba(0,0,0,0.1); border-radius: 10px; box-sizing: border-box; background: rgba(255,255,255,0.9); font-family: inherit; }
+        
+        .btn-main { width: 100%; padding: 14px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .btn-add { background: var(--primary); color: white; }
+        .btn-cancel { background: #b2bec3; color: white; display: none; }
+        .btn-zen { background: #6c5ce7; color: white; margin-top: 20px; }
+
+        /* Floating Zen Exit Button (Only show in Zen Mode) */
+        .btn-exit-zen { 
+            position: fixed; top: 20px; right: 20px; z-index: 1001; 
+            padding: 10px 20px; background: var(--primary); color: white; border: none; 
+            border-radius: 10px; display: none; cursor: pointer;
+        }
+        body.zen-mode .btn-exit-zen { display: block; }
+
+        /* Grid & Cards (ฟังก์ชันเดิมเป๊ะ) */
+        .content { flex: 2; transition: 0.4s; }
+        .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+        .filter-btn { padding: 6px 15px; border: none; border-radius: 20px; cursor: pointer; background: white; font-size: 0.85em; transition: 0.3s; }
+        .filter-btn.active { background: var(--primary); color: white; }
+
+        #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; }
+        .card { background: white; border-radius: 15px; overflow: hidden; position: relative; border: 3px solid transparent; transition: 0.4s; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .card:hover { transform: translateY(-10px); }
+        
+        .card-actions { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 10; opacity: 0; transition: 0.3s; }
+        .card:hover .card-actions { opacity: 1; }
+        .tool-btn { background: rgba(255,255,255,0.9); border: none; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; display: flex; justify-content: center; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        
+        .cat-tag { position: absolute; top: 15px; left: 15px; background: rgba(0,0,0,0.6); color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.7em; font-weight: bold; z-index: 5; text-transform: uppercase; }
+        .img-area { width: 100%; height: 280px; background: #f0f0f0; }
+        .img-area img { width: 100%; height: 100%; object-fit: cover; }
+        .info { padding: 18px; }
+        .name { font-size: 1.15em; font-weight: bold; margin-bottom: 5px; display: block; }
+        .desc-text { font-size: 0.85em; color: #636e72; margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.8em; }
+        .price-now { color: var(--sale); font-weight: 800; font-size: 1.4em; }
+        .price-old { text-decoration: line-through; color: #b2bec3; font-size: 0.9em; margin-right: 8px; }
+
+        /* Templates */
+        .t-sale { border-color: var(--sale); }
+        .t-flash { background: var(--flash-bg) !important; border-color: #e17055; }
+        .t-bigshot .img-area { height: 380px; }
+        .t-minimal { border: 1px solid #ddd; box-shadow: none; }
+
+        /* Cart Bar with Shipping Input */
+        .cart-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--primary); color: white; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; z-index: 999; transform: translateY(100%); transition: 0.5s; }
+        .cart-bar.show { transform: translateY(0); }
+        .shipping-field { background: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 8px; display: flex; align-items: center; gap: 8px; }
+        .shipping-field input { width: 60px; padding: 4px; background: white; border: none; border-radius: 5px; font-weight: bold; }
+
+        /* Overlay & Slip (ปรับให้โชว์ค่าส่ง) */
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+        .slip-box { background: white; padding: 30px; border-radius: 25px; width: 100%; max-width: 450px; text-align: center; max-height: 90vh; overflow-y: auto; }
+        #final-slip { background: white; padding: 20px; }
+        .item-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #eee; font-size: 0.95em; }
+    </style>
+</head>
+<body>
+
+    <button class="btn-exit-zen" onclick="toggleZen()">🔙 กลับสู่โหมดแก้ไข</button>
+    <div class="storage-warning">⚠️ ข้อมูลเก็บในบราวเซอร์นี้เท่านั้น อย่าลืม "สำรองข้อมูล" ก่อนล้างแคช!</div>
+
+    <div class="container">
+        <div class="sidebar">
+            <h2 id="form-title">เพิ่มสินค้า <span id="edit-tag">โหมดแก้ไข✏️</span></h2>
+            <input type="hidden" id="item-id">
+            <div class="field"><label>รูปภาพ</label><input type="file" id="item-file" accept="image/*"></div>
+            <div class="field"><label>หมวดหมู่</label><input type="text" id="item-cat" list="cat-list"><datalist id="cat-list"></datalist></div>
+            <div class="field"><label>ชื่อสินค้า</label><input type="text" id="item-name"></div>
+            <div class="field"><label>คำอธิบาย</label><textarea id="item-desc"></textarea></div>
+            <div class="field"><label>ราคาเดิม / ราคาขาย</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="number" id="item-old-price" placeholder="เต็ม">
+                    <input type="number" id="item-price" placeholder="ขาย">
+                </div>
+            </div>
+            <div class="field"><label>เทมเพลต & สีพื้นหลัง</label>
+                <div style="display:flex; gap:10px;">
+                    <select id="item-template">
+                        <option value="normal">Normal</option><option value="sale">Sale</option><option value="flash">Flash 🔥</option><option value="bigshot">Big Shot</option><option value="minimal">Minimal</option>
+                    </select>
+                    <input type="color" id="item-color" value="#ffffff" style="width:50px; padding:2px;">
+                </div>
+            </div>
+            <button class="btn-main btn-add" id="btn-submit" onclick="handleSave()">➕ บันทึกข้อมูล</button>
+            <button class="btn-main btn-cancel" id="btn-cancel" onclick="resetForm()">ยกเลิกการแก้ไข</button>
+            
+            <button class="btn-main btn-zen" onclick="toggleZen()">👁️ สลับโหมดหน้าร้าน (Zen)</button>
+
+            <hr style="margin:20px 0; opacity:0.1;">
+            <button class="btn-main" style="background:#55efc4; color:#00b894; font-size:0.8em;" onclick="exportData()">💾 สำรองข้อมูล (.json)</button>
+            <button class="btn-main" style="background:#81ecec; color:#00cec9; font-size:0.8em;" onclick="document.getElementById('import-file').click()">📥 ดึงข้อมูลกลับ</button>
+            <input type="file" id="import-file" style="display:none" onchange="importData(this)">
+            
+            <hr style="margin:20px 0; opacity:0.1;">
+            <div class="field"><label>QR Code & เลขบัญชี</label>
+                <input type="file" id="pay-qr" onchange="loadQR(this)">
+                <textarea id="pay-info" placeholder="ชื่อบัญชี / เลขบัญชี" style="margin-top:5px; height:50px;"></textarea>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="filter-bar" id="filter-bar"></div>
+            <div id="grid"></div>
+        </div>
+    </div>
+
+    <div class="cart-bar" id="cart-bar">
+        <div style="display:flex; align-items:center; gap:20px;">
+            <span>🛒 <strong id="cart-count">0</strong> ชิ้น</span>
+            <div class="shipping-field">🚚 ค่าส่ง: <input type="number" id="ship-cost" value="0" onchange="updateCartUI()"></div>
+            <span>รวม: <span style="font-size:1.5em; color:#f1c40f" id="cart-total">฿0</span></span>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <button onclick="clearCart()" style="background:none; border:1px solid white; color:white; border-radius:8px; cursor:pointer; padding:5px 15px;">ล้าง</button>
+            <button onclick="openCheckout()" style="background:#2ecc71; color:white; border:none; padding:10px 25px; border-radius:10px; font-weight:bold; cursor:pointer;">🧾 ออกสลิป</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="slip-overlay">
+        <div class="slip-box">
+            <div id="final-slip">
+                <h2 style="color:var(--accent)">สรุปรายการสั่งซื้อ</h2>
+                <div id="slip-items"></div>
+                <div id="slip-ship-row" style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px dashed #eee;"><span>ค่าจัดส่ง:</span><span id="slip-ship-val">฿0</span></div>
+                <div style="display:flex; justify-content:space-between; font-size:1.6em; font-weight:800; padding:15px 0; border-top:2px solid #333;">
+                    <span>รวมทั้งสิ้น:</span><span style="color:var(--sale)" id="slip-total">฿0</span>
+                </div>
+                <img id="slip-qr" style="width:180px; height:180px; margin:10px 0;">
+                <p id="slip-acc-info" style="background:#f5f5f5; padding:10px; border-radius:10px; font-size:0.9em;"></p>
+            </div>
+            <button onclick="downloadSlip()" style="width:100%; padding:15px; background:#2ecc71; color:white; border:none; border-radius:10px; font-weight:bold; cursor:pointer;">💾 บันทึกสลิป</button>
+            <button onclick="closeCheckout()" style="margin-top:10px; border:none; background:none; color:#888; cursor:pointer;">ปิด</button>
+        </div>
+    </div>
+
+    <script>
+        let db = JSON.parse(localStorage.getItem('bear_pro_db')) || [];
+        let paySettings = JSON.parse(localStorage.getItem('bear_pro_pay')) || { qr: '', info: '' };
+        let cart = [];
+        let currentFilter = 'all';
+        let isEdit = false;
+
+        window.onload = () => { render(); updateDatalist(); document.getElementById('pay-info').value = paySettings.info; };
+
+        // --- ฟังก์ชัน 2 & 4: Zen Mode & Shipping ---
+        function toggleZen() { document.body.classList.toggle('zen-mode'); }
+        
+        function updateCartUI() {
+            const ship = Number(document.getElementById('ship-cost').value) || 0;
+            const itemsTotal = cart.reduce((sum, i) => sum + Number(i.price), 0);
+            document.getElementById('cart-count').innerText = cart.length;
+            document.getElementById('cart-total').innerText = `฿${(itemsTotal + ship).toLocaleString()}`;
+            document.getElementById('cart-bar').classList.toggle('show', cart.length > 0);
+        }
+
+        // --- ฟังก์ชันหลัก (รักษาไว้ครบทุกอย่าง) ---
+        function handleSave() {
+            const id = document.getElementById('item-id').value;
+            const name = document.getElementById('item-name').value;
+            const price = document.getElementById('item-price').value;
+            const file = document.getElementById('item-file').files[0];
+            if(!name || !price) return alert("ใส่ชื่อและราคา!");
+
+            const data = {
+                cat: document.getElementById('item-cat').value || 'ทั่วไป',
+                name, desc: document.getElementById('item-desc').value,
+                oldPrice: document.getElementById('item-old-price').value,
+                price, template: document.getElementById('item-template').value,
+                color: document.getElementById('item-color').value
+            };
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                if(isEdit) {
+                    const idx = db.findIndex(p => p.id == id);
+                    db[idx] = { ...db[idx], ...data, img: e.target.result || db[idx].img };
+                } else {
+                    db.push({ ...data, id: Date.now(), img: e.target.result || '' });
+                }
+                saveAndRender();
+            };
+            if(file) reader.readAsDataURL(file);
+            else { if(isEdit) { const idx = db.findIndex(p => p.id == id); db[idx] = { ...db[idx], ...data }; } else { db.push({ ...data, id: Date.now(), img: '' }); } saveAndRender(); }
+        }
+
+        function saveAndRender() { localStorage.setItem('bear_pro_db', JSON.stringify(db)); resetForm(); render(); updateDatalist(); }
+
+        function render() {
+            const grid = document.getElementById('grid');
+            const list = currentFilter === 'all' ? db : db.filter(p => p.cat === currentFilter);
+            grid.innerHTML = list.map(p => `
+                <div class="card t-${p.template}" id="card-${p.id}" style="background-color:${p.color}">
+                    <div class="card-actions">
+                        <button class="tool-btn" style="color:#2ecc71" onclick="addToCart(${p.id})">🛒</button>
+                        <button class="tool-btn" style="color:#0984e3" onclick="downloadSingle(${p.id})">💾</button>
+                        <button class="tool-btn" style="color:#1877f2" onclick="shareFB(${p.id})">🔵</button>
+                        <button class="tool-btn" style="color:orange" onclick="edit(${p.id})">✏️</button>
+                        <button class="tool-btn" style="color:red" onclick="remove(${p.id})">🗑️</button>
+                    </div>
+                    <div class="cat-tag">${p.cat}</div>
+                    <div class="img-area"><img src="${p.img || 'https://via.placeholder.com/300'}"></div>
+                    <div class="info">
+                        <span class="name">${p.name}</span>
+                        <div class="desc-text">${p.desc || '...'}</div>
+                        <div class="price-row">
+                            ${p.oldPrice ? `<span class="price-old">฿${Number(p.oldPrice).toLocaleString()}</span>` : ''}
+                            <span class="price-now">฿${Number(p.price).toLocaleString()}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            updateFilters();
+        }
+
+        function edit(id) {
+            const p = db.find(x => x.id == id);
+            isEdit = true;
+            document.getElementById('form-title').innerText = "แก้ไขสินค้า";
+            document.getElementById('edit-tag').style.display = "inline";
+            document.getElementById('btn-cancel').style.display = "block";
+            document.getElementById('item-id').value = p.id;
+            document.getElementById('item-name').value = p.name;
+            document.getElementById('item-desc').value = p.desc || '';
+            document.getElementById('item-price').value = p.price;
+            document.getElementById('item-cat').value = p.cat;
+            document.getElementById('item-old-price').value = p.oldPrice;
+            document.getElementById('item-template').value = p.template;
+            document.getElementById('item-color').value = p.color;
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function resetForm() {
+            isEdit = false;
+            document.getElementById('form-title').innerText = "เพิ่มสินค้า";
+            document.getElementById('edit-tag').style.display = "none";
+            document.getElementById('btn-cancel').style.display = "none";
+            ['item-id', 'item-name', 'item-desc', 'item-price', 'item-cat', 'item-old-price', 'item-file'].forEach(id => document.getElementById(id).value = '');
+        }
+
+        function openCheckout() {
+            const ship = Number(document.getElementById('ship-cost').value) || 0;
+            const info = document.getElementById('pay-info').value;
+            if(!paySettings.qr || !info) return alert("ตั้งค่าการโอนก่อน!");
+            paySettings.info = info; localStorage.setItem('bear_pro_pay', JSON.stringify(paySettings));
+            
+            document.getElementById('slip-items').innerHTML = cart.map(i => `<div class="item-row"><span>${i.name}</span><span>฿${Number(i.price).toLocaleString()}</span></div>`).join('');
+            document.getElementById('slip-ship-val').innerText = `฿${ship.toLocaleString()}`;
+            document.getElementById('slip-total').innerText = document.getElementById('cart-total').innerText;
+            document.getElementById('slip-qr').src = paySettings.qr;
+            document.getElementById('slip-acc-info').innerText = info;
+            document.getElementById('slip-overlay').style.display = 'flex';
+        }
+
+        function downloadSingle(id) {
+            const el = document.getElementById(`card-${id}`);
+            el.querySelector('.card-actions').style.opacity = '0';
+            html2canvas(el, {scale: 2}).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `item-${id}.png`; link.href = canvas.toURL(); link.click();
+                el.querySelector('.card-actions').style.opacity = '';
+            });
+        }
+
+        function downloadSlip() {
+            html2canvas(document.getElementById('final-slip'), {scale: 2}).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `bill.png`; link.href = canvas.toDataURL(); link.click();
+                clearCart(); closeCheckout();
+            });
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify({ db, paySettings });
+            const link = document.createElement('a');
+            link.href = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            link.download = 'bear_store_backup.json'; link.click();
+        }
+
+        function importData(input) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const imported = JSON.parse(e.target.result);
+                db = imported.db; paySettings = imported.paySettings;
+                localStorage.setItem('bear_pro_db', JSON.stringify(db));
+                localStorage.setItem('bear_pro_pay', JSON.stringify(paySettings));
+                location.reload();
+            };
+            reader.readAsText(input.files[0]);
+        }
+
+        function addToCart(id) { cart.push(db.find(x => x.id === id)); updateCartUI(); }
+        function clearCart() { cart = []; updateCartUI(); }
+        function closeCheckout() { document.getElementById('slip-overlay').style.display = 'none'; }
+        function loadQR(input) {
+            const reader = new FileReader();
+            reader.onload = (e) => { paySettings.qr = e.target.result; localStorage.setItem('bear_pro_pay', JSON.stringify(paySettings)); };
+            reader.readAsDataURL(input.files[0]);
+        }
+        function setFilter(c) { currentFilter = c; render(); }
+        function updateFilters() {
+            const cats = [...new Set(db.map(p => p.cat))];
+            document.getElementById('filter-bar').innerHTML = `<button class="filter-btn ${currentFilter==='all'?'active':''}" onclick="setFilter('all')">ทั้งหมด</button>` + cats.map(c => `<button class="filter-btn ${currentFilter===c?'active':''}" onclick="setFilter('${c}')">${c}</button>`).join('');
+        }
+        function updateDatalist() { document.getElementById('cat-list').innerHTML = [...new Set(db.map(p => p.cat))].map(c => `<option value="${c}">`).join(''); }
+        function shareFB(id) { const p = db.find(x => x.id == id); window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}&quote=${encodeURIComponent(p.name)}`); }
+        function remove(id) { if(confirm('ลบ?')) { db = db.filter(x => x.id !== id); saveAndRender(); } }
+    </script>
+</body>
+</html>
